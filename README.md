@@ -1,0 +1,32 @@
+# Cost-Aware Routing Gateway
+
+OpenAI-compatible gateway: easy prompts -> small fast open-source model, hard prompts -> larger model
+(gpt-oss-20b on Groq; Gemini / Azure OpenAI optional). Semantic cache, per-key 429 cooldowns, circuit breakers,
+latency-aware failover, and LangSmith tracing on every hop. Runs fully offline with mock providers.
+
+Open **explainer.html** in a browser for the architecture, design decisions, free-tier testing guide and interview Q&A.
+
+## Quick start (Windows)
+```
+.venv\Scripts\activate
+python -m pytest -q              # 30 tests, offline, zero API calls
+python scripts\demo.py           # offline demo (mock providers)
+copy .env.example .env           # add GROQ_API_KEY (+ optional GEMINI / AZURE / LANGSMITH keys)
+python scripts\live_smoke.py     # ~10 real calls: validates keys/models, shows a cache hit
+python scripts\burst.py 40       # optional: provoke a real free-tier 429 and watch the cooldown
+uvicorn gateway.main:app --reload
+```
+```
+curl -X POST localhost:8000/v1/chat/completions -H "content-type: application/json" ^
+  -d "{\"messages\":[{\"role\":\"user\",\"content\":\"What is the capital of France?\"}]}"
+curl localhost:8000/v1/stats
+curl -X POST "localhost:8000/admin/chaos/small-a?mode=rate_limit"   # mock mode only: fail | rate_limit | ok
+```
+
+## Config (.env, never committed)
+Deployments are built from whichever keys exist. `GROQ_API_KEY`, `GROQ_API_KEY_2..9` (keys you legitimately own),
+`GEMINI_API_KEY`, `AZURE_OPENAI_*`. `GATEWAY_PROVIDER=mock` forces offline mode.
+Tracing: `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`; add `LANGSMITH_HIDE_INPUTS=true` to keep prompts local.
+
+## Layout
+`gateway/` classifier · cache · breaker · providers · router · tracing · config · main | `tests/` | `scripts/`
