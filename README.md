@@ -4,7 +4,7 @@ OpenAI-compatible gateway: easy prompts -> small fast open-source model, hard pr
 (gpt-oss-20b on Groq; Gemini / Azure OpenAI optional). Semantic cache, per-key 429 cooldowns, circuit breakers,
 latency-aware failover, and LangSmith tracing on every hop. Runs fully offline with mock providers.
 
-Open **explainer.html** in a browser for the architecture, design decisions, free-tier testing guide and interview Q&A.
+![Architecture](architecture_drawio.png)
 
 ## Quick start (Windows)
 ```
