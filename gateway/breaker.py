@@ -26,6 +26,7 @@ class CircuitBreaker:
         self.name, self.failure_threshold, self.recovery_s = name, failure_threshold, recovery_s
         self.half_open_max, self.clock = half_open_max, clock
         self._state, self._failures, self._opened_at, self._probes = State.CLOSED, 0, 0.0, 0
+        self._half_opened_at = 0.0
         self._lock = threading.Lock()
 
     @property
@@ -34,8 +35,14 @@ class CircuitBreaker:
             return self._peek()
 
     def _peek(self) -> State:
-        if self._state is State.OPEN and self.clock() - self._opened_at >= self.recovery_s:
-            self._state, self._probes = State.HALF_OPEN, 0
+        now = self.clock()
+        if self._state is State.OPEN and now - self._opened_at >= self.recovery_s:
+            self._state, self._probes, self._half_opened_at = State.HALF_OPEN, 0, now
+        elif (self._state is State.HALF_OPEN and self._probes >= self.half_open_max
+              and now - self._half_opened_at >= self.recovery_s):
+            # A probe was admitted but never reported back (client disconnect/cancellation, an unclassified bug).
+            # Without this the breaker would stay HALF_OPEN with no probe slots forever and the tier would be dead.
+            self._probes, self._half_opened_at = 0, now
         return self._state
 
     def allow(self) -> bool:
@@ -47,6 +54,13 @@ class CircuitBreaker:
                 self._probes += 1
                 return True
             return False
+
+    def release_probe(self) -> None:
+        """The admitted call ended with an outcome that says nothing about health (429, our own 4xx).
+        Free the probe slot so the next request can probe, instead of leaking it."""
+        with self._lock:
+            if self._state is State.HALF_OPEN and self._probes > 0:
+                self._probes -= 1
 
     def record_success(self) -> None:
         with self._lock:

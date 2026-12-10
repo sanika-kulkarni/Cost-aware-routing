@@ -111,9 +111,13 @@ class SemanticCache:
 
     def store(self, system: str, query: str, value: dict) -> None:
         bucket = self._ns.setdefault(self._namespace(system), OrderedDict())
+        vec, nums = self.embedder.embed(query), tuple(_NUM.findall(normalize(query)))
+        # Same question stored again (e.g. two concurrent identical misses): REPLACE, don't pile up. Otherwise duplicates
+        # eat capacity and lookup's argmax tie-break would keep serving the older, staler answer.
+        for k in [k for k, e in bucket.items() if e.numbers == nums and float(e.vec @ vec) >= 0.9999]:
+            del bucket[k]
         self._next_id += 1
-        bucket[self._next_id] = CacheEntry(self.embedder.embed(query), tuple(_NUM.findall(normalize(query))),
-                                           value, self.clock() + self.ttl_s)
+        bucket[self._next_id] = CacheEntry(vec, nums, value, self.clock() + self.ttl_s)
         while len(bucket) > self.max_entries:
             bucket.popitem(last=False)
 

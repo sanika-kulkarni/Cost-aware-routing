@@ -168,7 +168,7 @@ class Router:
         t0 = time.perf_counter()
         self.stats.requests += 1
         cls = self._classify(req)
-        system, query = req.system_text(), req.last_user_text()
+        system, query = req.cache_context(), req.last_user_text()   # `system` = full cache namespace key
         use_cache = SemanticCache.cacheable(req.temperature)
         hit, sim = self._cache_lookup(system, query, use_cache)
 
@@ -220,6 +220,7 @@ class Router:
             except ProviderError as e:
                 if e.kind == "rate_limit":
                     # Expected on free tiers: cool THIS key down, don't hammer it, don't count it as an outage.
+                    dep.breaker.release_probe()
                     dep.cooldown_until = self.clock() + (e.retry_after or DEFAULT_COOLDOWN_S)
                     self.stats.rate_limited += 1
                     attempts.append({"deployment": dep.name, "outcome": "rate_limited",
@@ -229,12 +230,19 @@ class Router:
                     dep.breaker.record_failure()
                 attempts.append({"deployment": dep.name, "outcome": "error", "error": str(e)})
                 if not e.retryable:
+                    dep.breaker.release_probe()     # our request/config is wrong, says nothing about upstream health
                     return None
                 await asyncio.sleep(0.02 * 2 ** n)
                 continue
             except asyncio.TimeoutError:
                 dep.breaker.record_failure()
                 attempts.append({"deployment": dep.name, "outcome": "error", "error": "timeout"})
+                await asyncio.sleep(0.02 * 2 ** n)
+                continue
+            except Exception as e:      # noqa: BLE001  malformed upstream payload etc.: fail over, never 500
+                # (CancelledError is a BaseException and is deliberately NOT caught; the breaker's stale-probe guard covers it.)
+                dep.breaker.record_failure()
+                attempts.append({"deployment": dep.name, "outcome": "error", "error": f"unexpected {type(e).__name__}"})
                 await asyncio.sleep(0.02 * 2 ** n)
                 continue
 

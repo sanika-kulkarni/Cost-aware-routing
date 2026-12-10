@@ -89,7 +89,12 @@ class OpenAICompatProvider:
         if r.status_code >= 400:
             # 5xx/408 = upstream trouble (retry, trip breaker). Other 4xx = our request/config is wrong -> don't.
             raise ProviderError(f"{self.name}: HTTP {r.status_code}", retryable=r.status_code in (408,) or r.status_code >= 500)
-        d = r.json()
+        try:
+            d = r.json()
+        except ValueError as e:
+            raise ProviderError(f"{self.name}: invalid JSON in 200 response", retryable=True) from e
+        if not isinstance(d, dict):
+            raise ProviderError(f"{self.name}: unexpected response shape", retryable=True)
         u = d.get("usage") or {}
         content = ((d.get("choices") or [{}])[0].get("message") or {}).get("content") or ""
         return ProviderResult(content, u.get("prompt_tokens", 0), u.get("completion_tokens", 0), model)

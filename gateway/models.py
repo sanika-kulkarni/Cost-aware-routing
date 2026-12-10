@@ -1,6 +1,7 @@
 """Request/response schemas (OpenAI chat-completions compatible subset)."""
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from typing import Any
 
@@ -25,6 +26,17 @@ class ChatRequest(BaseModel):
             if m.role == "user":
                 return m.content
         return self.messages[-1].content if self.messages else ""
+
+    def cache_context(self) -> str:
+        """Everything besides the final user message that changes what a correct answer is: the system prompt, the
+        prior turns, max_tokens and a forced tier. The cache namespace hashes this, so requests that differ in any of
+        it can never be served each other's answers."""
+        qi = next((i for i in range(len(self.messages) - 1, -1, -1) if self.messages[i].role == "user"),
+                  len(self.messages) - 1)
+        history = [[m.role, m.content] for i, m in enumerate(self.messages) if i != qi]
+        return json.dumps({"h": history, "max_tokens": self.max_tokens,
+                           "tier": self.model if self.model in ("small", "large") else "auto"},
+                          ensure_ascii=False, sort_keys=True)
 
     def system_text(self) -> str:
         return "\n".join(m.content for m in self.messages if m.role == "system")

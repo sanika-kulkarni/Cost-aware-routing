@@ -9,7 +9,7 @@ latency-aware failover, and LangSmith tracing on every hop. Runs fully offline w
 ## Quick start (Windows)
 ```
 .venv\Scripts\activate
-python -m pytest -q              # 55 tests, offline, zero API calls
+python -m pytest -q              # 86 tests, offline, zero API calls
 python scripts\demo.py           # offline demo (mock providers)
 copy .env.example .env           # add GROQ_API_KEY (+ optional GEMINI / AZURE / LANGSMITH keys)
 python scripts\live_smoke.py     # ~10 real calls: validates keys/models, shows a cache hit
@@ -29,7 +29,7 @@ Deployments are built from whichever keys exist. `GROQ_API_KEY`, `GROQ_API_KEY_2
 Tracing: `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`; add `LANGSMITH_HIDE_INPUTS=true` to keep prompts local.
 
 ## Benchmarks
-Routing accuracy, cache hit/false-hit rate, gateway overhead and cost savings: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) (`python bench/run_benchmark.py`). How prompts are classified, with failure cases: [docs/ROUTING.md](docs/ROUTING.md).
+Routing accuracy, cache hit/false-hit rate, gateway overhead and cost savings: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) (`python bench/run_benchmark.py`). How prompts are classified, with failure cases: [docs/ROUTING.md](docs/ROUTING.md). What is proven about routing/caching reliability (property tests, fault injection, mutation check): [docs/RELIABILITY.md](docs/RELIABILITY.md).
 
 ## Layout
 `gateway/` classifier · cache · breaker · providers · router · tracing · config · main | `tests/` | `scripts/`

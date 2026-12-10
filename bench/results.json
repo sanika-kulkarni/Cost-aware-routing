@@ -361,14 +361,14 @@
   "offline_e2e": {
     "assumed_output_tokens": 300,
     "overhead_ms_cache_miss": {
-      "p50": 1.87,
-      "p95": 2.7,
-      "p99": 5.62
+      "p50": 2.31,
+      "p95": 3.78,
+      "p99": 6.5
     },
     "overhead_ms_cache_hit": {
-      "p50": 1.14,
-      "p95": 1.81,
-      "p99": 3.18
+      "p50": 1.24,
+      "p95": 2.27,
+      "p99": 3.48
     },
     "pass1_cost_per_request_usd": 0.0001168,
     "pass1_baseline_per_request_usd": 0.0001829,
