@@ -1,0 +1,383 @@
+{
+  "routing": {
+    "n": 69,
+    "accuracy": 0.899,
+    "hard_recall": 0.731,
+    "hard_precision": 1.0,
+    "easy_recall": 1.0,
+    "confusion": {
+      "hard->large": 19,
+      "hard->small (UNDER-route)": 7,
+      "easy->small": 43,
+      "easy->large (OVER-route)": 0
+    },
+    "by_category": {
+      "easy_chat": {
+        "correct": 3,
+        "total": 3,
+        "acc": 1.0
+      },
+      "easy_creative": {
+        "correct": 1,
+        "total": 1,
+        "acc": 1.0
+      },
+      "easy_edit": {
+        "correct": 1,
+        "total": 1,
+        "acc": 1.0
+      },
+      "easy_factual": {
+        "correct": 9,
+        "total": 9,
+        "acc": 1.0
+      },
+      "easy_math": {
+        "correct": 3,
+        "total": 3,
+        "acc": 1.0
+      },
+      "easy_summarize": {
+        "correct": 1,
+        "total": 1,
+        "acc": 1.0
+      },
+      "easy_translate": {
+        "correct": 2,
+        "total": 2,
+        "acc": 1.0
+      },
+      "hard_code": {
+        "correct": 4,
+        "total": 4,
+        "acc": 1.0
+      },
+      "hard_math": {
+        "correct": 1,
+        "total": 2,
+        "acc": 0.5
+      },
+      "hard_math_short": {
+        "correct": 2,
+        "total": 2,
+        "acc": 1.0
+      },
+      "hard_multipart": {
+        "correct": 2,
+        "total": 2,
+        "acc": 1.0
+      },
+      "hard_reasoning": {
+        "correct": 6,
+        "total": 6,
+        "acc": 1.0
+      },
+      "indic_easy": {
+        "correct": 5,
+        "total": 5,
+        "acc": 1.0
+      },
+      "indic_hard": {
+        "correct": 4,
+        "total": 4,
+        "acc": 1.0
+      },
+      "trap_keyword_easy": {
+        "correct": 6,
+        "total": 6,
+        "acc": 1.0
+      },
+      "trap_long_easy": {
+        "correct": 2,
+        "total": 2,
+        "acc": 1.0
+      },
+      "trap_short_hard": {
+        "correct": 0,
+        "total": 6,
+        "acc": 0.0
+      },
+      "trap_strongword_easy": {
+        "correct": 10,
+        "total": 10,
+        "acc": 1.0
+      }
+    },
+    "errors": [
+      {
+        "prompt": "Find the eigenvalues of the matrix [[2,1],[1,2]] and show the derivation.",
+        "label": "large",
+        "cat": "hard_math",
+        "predicted": "small",
+        "score": 0.25,
+        "reasons": [
+          "math content"
+        ]
+      },
+      {
+        "prompt": "Why is my Postgres query slow?",
+        "label": "large",
+        "cat": "trap_short_hard",
+        "predicted": "small",
+        "score": 0.2,
+        "reasons": [
+          "1 reasoning keyword(s)"
+        ]
+      },
+      {
+        "prompt": "Is P equal to NP?",
+        "label": "large",
+        "cat": "trap_short_hard",
+        "predicted": "small",
+        "score": 0.0,
+        "reasons": [
+          "no complexity signals"
+        ]
+      },
+      {
+        "prompt": "Should I take the job offer?",
+        "label": "large",
+        "cat": "trap_short_hard",
+        "predicted": "small",
+        "score": 0.2,
+        "reasons": [
+          "advice/argument phrasing"
+        ]
+      },
+      {
+        "prompt": "What is the best way to structure a monorepo for 40 services?",
+        "label": "large",
+        "cat": "trap_short_hard",
+        "predicted": "small",
+        "score": 0.0,
+        "reasons": [
+          "simple lookup pattern"
+        ]
+      },
+      {
+        "prompt": "Write a Rust borrow-checker-safe doubly linked list.",
+        "label": "large",
+        "cat": "trap_short_hard",
+        "predicted": "small",
+        "score": 0.0,
+        "reasons": [
+          "no complexity signals"
+        ]
+      },
+      {
+        "prompt": "Why did the Roman Empire fall?",
+        "label": "large",
+        "cat": "trap_short_hard",
+        "predicted": "small",
+        "score": 0.2,
+        "reasons": [
+          "1 reasoning keyword(s)"
+        ]
+      }
+    ]
+  },
+  "routing_holdout": {
+    "n": 24,
+    "accuracy": 0.875,
+    "hard_recall": 0.769,
+    "hard_precision": 1.0,
+    "easy_recall": 1.0,
+    "confusion": {
+      "hard->large": 10,
+      "hard->small (UNDER-route)": 3,
+      "easy->small": 11,
+      "easy->large (OVER-route)": 0
+    },
+    "by_category": {
+      "easy_chat": {
+        "correct": 1,
+        "total": 1,
+        "acc": 1.0
+      },
+      "easy_edit": {
+        "correct": 1,
+        "total": 1,
+        "acc": 1.0
+      },
+      "easy_factual": {
+        "correct": 3,
+        "total": 3,
+        "acc": 1.0
+      },
+      "easy_translate": {
+        "correct": 1,
+        "total": 1,
+        "acc": 1.0
+      },
+      "hard_code": {
+        "correct": 2,
+        "total": 2,
+        "acc": 1.0
+      },
+      "hard_math": {
+        "correct": 1,
+        "total": 1,
+        "acc": 1.0
+      },
+      "hard_math_short": {
+        "correct": 1,
+        "total": 1,
+        "acc": 1.0
+      },
+      "hard_multipart": {
+        "correct": 2,
+        "total": 2,
+        "acc": 1.0
+      },
+      "hard_reasoning": {
+        "correct": 2,
+        "total": 2,
+        "acc": 1.0
+      },
+      "indic_easy": {
+        "correct": 2,
+        "total": 2,
+        "acc": 1.0
+      },
+      "indic_hard": {
+        "correct": 2,
+        "total": 2,
+        "acc": 1.0
+      },
+      "trap_keyword_easy": {
+        "correct": 3,
+        "total": 3,
+        "acc": 1.0
+      },
+      "trap_short_hard": {
+        "correct": 0,
+        "total": 3,
+        "acc": 0.0
+      }
+    },
+    "errors": [
+      {
+        "prompt": "Is it better to rent or buy a house in Bangalore?",
+        "label": "large",
+        "cat": "trap_short_hard",
+        "predicted": "small",
+        "score": 0.0,
+        "reasons": [
+          "no complexity signals"
+        ]
+      },
+      {
+        "prompt": "How should I price my SaaS product?",
+        "label": "large",
+        "cat": "trap_short_hard",
+        "predicted": "small",
+        "score": 0.2,
+        "reasons": [
+          "advice/argument phrasing"
+        ]
+      },
+      {
+        "prompt": "Write a lock-free queue in C++.",
+        "label": "large",
+        "cat": "trap_short_hard",
+        "predicted": "small",
+        "score": 0.2,
+        "reasons": [
+          "engineering task verb"
+        ]
+      }
+    ]
+  },
+  "cache": {
+    "pairs": 24,
+    "true_hit_rate": 0.5,
+    "false_hit_rate": 0.0,
+    "by_kind": {
+      "antonym_trap": "1/1",
+      "case": "1/1",
+      "constraint_added": "1/1",
+      "entity_swap": "3/3",
+      "exact": "1/1",
+      "indic_entity_swap": "1/1",
+      "indic_punct": "1/1",
+      "intent_swap": "2/2",
+      "native_digits": "1/1",
+      "negation_trap": "1/1",
+      "numeric_trap": "3/3",
+      "paraphrase": "0/6",
+      "punct": "2/2"
+    },
+    "wrong": [
+      {
+        "stored": "What is the capital of France?",
+        "probe": "What's the capital of France?",
+        "should_hit": true,
+        "kind": "paraphrase",
+        "got_hit": false,
+        "similarity": 0.873
+      },
+      {
+        "stored": "What is the capital of France?",
+        "probe": "Tell me the capital city of France",
+        "should_hit": true,
+        "kind": "paraphrase",
+        "got_hit": false,
+        "similarity": 0.596
+      },
+      {
+        "stored": "How do I reset my password?",
+        "probe": "How can I reset my password?",
+        "should_hit": true,
+        "kind": "paraphrase",
+        "got_hit": false,
+        "similarity": 0.769
+      },
+      {
+        "stored": "How do I reset my password?",
+        "probe": "I forgot my password, how do I reset it?",
+        "should_hit": true,
+        "kind": "paraphrase",
+        "got_hit": false,
+        "similarity": 0.798
+      },
+      {
+        "stored": "Translate 'good morning' to Spanish",
+        "probe": "Translate 'good morning' into Spanish",
+        "should_hit": true,
+        "kind": "paraphrase",
+        "got_hit": false,
+        "similarity": 0.846
+      },
+      {
+        "stored": "What is the boiling point of water?",
+        "probe": "What's the boiling point of water?",
+        "should_hit": true,
+        "kind": "paraphrase",
+        "got_hit": false,
+        "similarity": 0.886
+      }
+    ]
+  },
+  "offline_e2e": {
+    "assumed_output_tokens": 300,
+    "overhead_ms_cache_miss": {
+      "p50": 1.87,
+      "p95": 2.7,
+      "p99": 5.62
+    },
+    "overhead_ms_cache_hit": {
+      "p50": 1.14,
+      "p95": 1.81,
+      "p99": 3.18
+    },
+    "pass1_cost_per_request_usd": 0.0001168,
+    "pass1_baseline_per_request_usd": 0.0001829,
+    "pass1_saved_pct": 36.1,
+    "pass1_served_by_tier": {
+      "small": 50,
+      "large": 19
+    },
+    "pass1+2_saved_pct_with_cache": 68.1,
+    "pass1+2_cache_hit_rate": 0.5
+  }
+}

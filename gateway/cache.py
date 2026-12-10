@@ -11,6 +11,7 @@ from __future__ import annotations
 import hashlib
 import re
 import time
+import unicodedata
 from collections import OrderedDict
 from dataclasses import dataclass
 from typing import Callable, Protocol
@@ -18,7 +19,17 @@ from typing import Callable, Protocol
 import numpy as np
 
 _NUM = re.compile(r"\d+(?:\.\d+)?")
-_TOK = re.compile(r"[a-z0-9]+")
+# Word = Latin/any-script letters+digits PLUS combining marks. Indic vowel signs (matras) and viramas are
+# category Mn/Mc, which plain \w does NOT match, so they would split every word into fragments.
+_TOK = re.compile(r"[\w\u0300-\u036f\u0900-\u0DFF\u0600-\u06FF\u200c\u200d]+")
+
+
+def normalize(text: str) -> str:
+    """NFC + casefold + native digits -> ASCII (Hindi/Marathi ०-९, Bengali ০-৯, Tamil ௦-௯ ... all become 0-9),
+    so '२ + २' and '2 + 2' are the same question and the numeric guard compares real values."""
+    t = unicodedata.normalize("NFC", text).casefold()
+    return "".join(str(unicodedata.digit(ch)) if ch.isdigit() and unicodedata.decimal(ch, None) is not None else ch
+                   for ch in t)
 
 
 class Embedder(Protocol):
@@ -38,8 +49,7 @@ class HashingEmbedder:
         return int.from_bytes(d[:4], "little") % self.dim, 1.0 if d[4] & 1 else -1.0
 
     def embed(self, text: str) -> np.ndarray:
-        t = text.lower()
-        words = _TOK.findall(t)
+        words = _TOK.findall(normalize(text))
         feats = [f"w:{w}" for w in words] + [f"b:{a}_{b}" for a, b in zip(words, words[1:])]
         flat = " ".join(words)
         feats += [f"c:{flat[i:i+3]}" for i in range(len(flat) - 2)]
@@ -87,7 +97,7 @@ class SemanticCache:
         if not bucket:
             return None, 0.0
         q = self.embedder.embed(query)
-        nums = tuple(_NUM.findall(query))
+        nums = tuple(_NUM.findall(normalize(query)))
         ids = [k for k, e in bucket.items() if e.numbers == nums]  # numeric guard
         if not ids:
             return None, 0.0
@@ -102,7 +112,7 @@ class SemanticCache:
     def store(self, system: str, query: str, value: dict) -> None:
         bucket = self._ns.setdefault(self._namespace(system), OrderedDict())
         self._next_id += 1
-        bucket[self._next_id] = CacheEntry(self.embedder.embed(query), tuple(_NUM.findall(query)),
+        bucket[self._next_id] = CacheEntry(self.embedder.embed(query), tuple(_NUM.findall(normalize(query))),
                                            value, self.clock() + self.ttl_s)
         while len(bucket) > self.max_entries:
             bucket.popitem(last=False)

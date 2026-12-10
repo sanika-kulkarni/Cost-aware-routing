@@ -1,0 +1,69 @@
+{"prompt": "What is the capital of France?", "label": "small", "cat": "easy_factual"}
+{"prompt": "Who is the author of Pride and Prejudice?", "label": "small", "cat": "easy_factual"}
+{"prompt": "When was the Eiffel Tower built?", "label": "small", "cat": "easy_factual"}
+{"prompt": "Define photosynthesis.", "label": "small", "cat": "easy_factual"}
+{"prompt": "What is the boiling point of water in Fahrenheit?", "label": "small", "cat": "easy_factual"}
+{"prompt": "Translate 'good morning' to Spanish", "label": "small", "cat": "easy_translate"}
+{"prompt": "Translate 'where is the station' into German", "label": "small", "cat": "easy_translate"}
+{"prompt": "Hello!", "label": "small", "cat": "easy_chat"}
+{"prompt": "Hi, can you help me?", "label": "small", "cat": "easy_chat"}
+{"prompt": "Thanks, that was useful.", "label": "small", "cat": "easy_chat"}
+{"prompt": "Summarize this: The meeting moved from Tuesday to Thursday because the client is travelling.", "label": "small", "cat": "easy_summarize"}
+{"prompt": "Give me a synonym for 'happy'.", "label": "small", "cat": "easy_factual"}
+{"prompt": "What is 15% of 200?", "label": "small", "cat": "easy_math"}
+{"prompt": "Convert 5 kilometers to miles.", "label": "small", "cat": "easy_math"}
+{"prompt": "Fix the grammar: 'she go to school yesterday'", "label": "small", "cat": "easy_edit"}
+{"prompt": "Write a one-line tagline for a coffee shop.", "label": "small", "cat": "easy_creative"}
+{"prompt": "List three primary colors.", "label": "small", "cat": "easy_factual"}
+{"prompt": "What does HTTP stand for?", "label": "small", "cat": "easy_factual"}
+{"prompt": "Is 17 a prime number?", "label": "small", "cat": "easy_math"}
+{"prompt": "What is the plural of 'mouse'?", "label": "small", "cat": "easy_factual"}
+{"prompt": "भारत की राजधानी क्या है?", "label": "small", "cat": "indic_easy"}
+{"prompt": "ভারতের রাজধানী কী?", "label": "small", "cat": "indic_easy"}
+{"prompt": "இந்தியாவின் தலைநகரம் என்ன?", "label": "small", "cat": "indic_easy"}
+{"prompt": "ಭಾರತದ ರಾಜಧಾನಿ ಏನು?", "label": "small", "cat": "indic_easy"}
+{"prompt": "नमस्कार, तुम्ही कसे आहात?", "label": "small", "cat": "indic_easy"}
+{"prompt": "Analyze the trade-offs of event sourcing vs CRUD and explain step by step why teams regret it, then compare alternatives.", "label": "large", "cat": "hard_reasoning"}
+{"prompt": "Design a rate limiter for a multi-tenant API gateway. Compare token bucket and sliding window, and explain the failure modes under clock skew.", "label": "large", "cat": "hard_reasoning"}
+{"prompt": "Explain why the CAP theorem does not mean you must pick two of three, and analyze how modern databases handle partitions.", "label": "large", "cat": "hard_reasoning"}
+{"prompt": "Evaluate our migration plan from a monolith to microservices: what are the risks, and what would you do first? Then critique the rollout order.", "label": "large", "cat": "hard_reasoning"}
+{"prompt": "Write a Python function that merges k sorted linked lists in O(n log k), then explain why that complexity is optimal.", "label": "large", "cat": "hard_code"}
+{"prompt": "Find the bug:\n```python\ndef dedupe(xs):\n    seen = set()\n    for x in xs:\n        if x in seen:\n            xs.remove(x)\n        seen.add(x)\n    return xs\n```\nand rewrite it correctly.", "label": "large", "cat": "hard_code"}
+{"prompt": "Implement an LRU cache with O(1) get/put and thread safety in Java. Explain the locking strategy and its trade-offs.", "label": "large", "cat": "hard_code"}
+{"prompt": "Optimize this SQL: SELECT * FROM orders o JOIN customers c ON o.cid = c.id WHERE o.total > 100 ORDER BY o.created_at; explain the indexing strategy step by step.", "label": "large", "cat": "hard_code"}
+{"prompt": "Prove that the square root of 2 is irrational.", "label": "large", "cat": "hard_math_short"}
+{"prompt": "Derive the gradient of the cross-entropy loss with respect to the logits of a softmax layer.", "label": "large", "cat": "hard_math_short"}
+{"prompt": "Compute the probability of getting at least two sixes in five rolls of a fair die and explain each step.", "label": "large", "cat": "hard_math"}
+{"prompt": "Find the eigenvalues of the matrix [[2,1],[1,2]] and show the derivation.", "label": "large", "cat": "hard_math"}
+{"prompt": "First outline a data model for a ride-sharing app, then write the SQL schema, and finally explain how you would shard it.", "label": "large", "cat": "hard_multipart"}
+{"prompt": "What are the pros and cons of Kafka vs RabbitMQ for event streaming? Which would you pick for 50k msg/s, and why?", "label": "large", "cat": "hard_multipart"}
+{"prompt": "Our p99 latency doubled after the deploy but CPU is flat and error rate is unchanged. What is the root cause likely to be and how would you investigate it?", "label": "large", "cat": "hard_reasoning"}
+{"prompt": "Argue both sides: should a startup with five engineers adopt Kubernetes? Give a recommendation with justification.", "label": "large", "cat": "hard_reasoning"}
+{"prompt": "समझाओ कि ब्लॉकचेन में सहमति एल्गोरिदम कैसे काम करते हैं और उनकी तुलना करो।", "label": "large", "cat": "indic_hard"}
+{"prompt": "মাইক্রোসার্ভিস আর্কিটেকচারের সুবিধা-অসুবিধা ব্যাখ্যা করুন এবং কেন এটি জটিল তা বিশ্লেষণ করুন।", "label": "large", "cat": "indic_hard"}
+{"prompt": "கணினி வலையமைப்பில் TCP congestion control எப்படி வேலை செய்கிறது என்பதை படிப்படியாக விளக்கு.", "label": "large", "cat": "indic_hard"}
+{"prompt": "మైక్రోసర్వీసెస్ మరియు మోనోలిత్ మధ్య తేడాలను పోల్చండి మరియు ఎందుకు కష్టమో విశ్లేషించు.", "label": "large", "cat": "indic_hard"}
+{"prompt": "Why is my Postgres query slow?", "label": "large", "cat": "trap_short_hard"}
+{"prompt": "Is P equal to NP?", "label": "large", "cat": "trap_short_hard"}
+{"prompt": "Should I take the job offer?", "label": "large", "cat": "trap_short_hard"}
+{"prompt": "What is the best way to structure a monorepo for 40 services?", "label": "large", "cat": "trap_short_hard"}
+{"prompt": "Write a Rust borrow-checker-safe doubly linked list.", "label": "large", "cat": "trap_short_hard"}
+{"prompt": "Why did the Roman Empire fall?", "label": "large", "cat": "trap_short_hard"}
+{"prompt": "Explain the plot of Romeo and Juliet in two sentences.", "label": "small", "cat": "trap_keyword_easy"}
+{"prompt": "Explain what a noun is.", "label": "small", "cat": "trap_keyword_easy"}
+{"prompt": "Why is the sky blue?", "label": "small", "cat": "trap_keyword_easy"}
+{"prompt": "Compare 'big' and 'large' as adjectives in one sentence.", "label": "small", "cat": "trap_keyword_easy"}
+{"prompt": "Explain what 'import' means in plain English.", "label": "small", "cat": "trap_keyword_easy"}
+{"prompt": "First, hello. Then, what's your name?", "label": "small", "cat": "trap_keyword_easy"}
+{"prompt": "Summarize the following article in two sentences. Alice runs a bakery in Pune that opened in 2019. She started with two employees and now has twelve across three outlets. Demand grew after she began offering eggless cakes, and she now supplies two local cafes. Last year she added online ordering, which now makes up about a third of sales. She plans to open a fourth outlet next spring if the lease terms are right. Her biggest challenge has been hiring trained bakers, so she has begun an apprenticeship programme with a local culinary school. The programme runs six months and ends with a paid trial placement at one of her outlets. So far eight apprentices have joined and five have been hired full time by her bakery or partner cafes. She says the programme has also lowered her turnover because trainees arrive already knowing her recipes and standards. Customers have noticed more consistent quality, and online reviews have improved.", "label": "small", "cat": "trap_long_easy"}
+{"prompt": "Extract all the email addresses from this text and list them: Contact sales@acme.com or support@acme.com for help. For press, write to press@acme.org. Our CEO can be reached at ceo@acme.com, and billing questions go to billing@acme.net. Partnerships: partners@acme.io. We also have a legacy address, old-support@acme.com, which is monitored occasionally. Please do not use info@acme.com, it is no longer active. For security reports use security@acme.com. For HR matters email hr@acme.com. Anything else can go to hello@acme.com and we will route it. Thank you for your patience and we look forward to hearing from you soon.", "label": "small", "cat": "trap_long_easy"}
+{"prompt": "Can you recommend a good book?", "label": "small", "cat": "trap_strongword_easy"}
+{"prompt": "Should I use 'affect' or 'effect' here?", "label": "small", "cat": "trap_strongword_easy"}
+{"prompt": "Recommend a name for my cat.", "label": "small", "cat": "trap_strongword_easy"}
+{"prompt": "Which would you pick: red or blue?", "label": "small", "cat": "trap_strongword_easy"}
+{"prompt": "Justify this text to the left in CSS.", "label": "small", "cat": "trap_strongword_easy"}
+{"prompt": "Debug mode: how do I turn it on in VS Code?", "label": "small", "cat": "trap_strongword_easy"}
+{"prompt": "Rewrite this sentence in passive voice: The dog chased the cat.", "label": "small", "cat": "trap_strongword_easy"}
+{"prompt": "Walk me through installing Python on Windows.", "label": "small", "cat": "trap_strongword_easy"}
+{"prompt": "What is a concurrent user?", "label": "small", "cat": "trap_strongword_easy"}
+{"prompt": "Should we meet at 5pm?", "label": "small", "cat": "trap_strongword_easy"}

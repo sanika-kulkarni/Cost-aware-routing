@@ -1,0 +1,24 @@
+{"stored": "What is the capital of France?", "probe": "What is the capital of France?", "should_hit": true, "kind": "exact"}
+{"stored": "What is the capital of France?", "probe": "what is the capital of france", "should_hit": true, "kind": "case"}
+{"stored": "What is the capital of France?", "probe": "What's the capital of France?", "should_hit": true, "kind": "paraphrase"}
+{"stored": "What is the capital of France?", "probe": "Tell me the capital city of France", "should_hit": true, "kind": "paraphrase"}
+{"stored": "How do I reset my password?", "probe": "How can I reset my password?", "should_hit": true, "kind": "paraphrase"}
+{"stored": "How do I reset my password?", "probe": "I forgot my password, how do I reset it?", "should_hit": true, "kind": "paraphrase"}
+{"stored": "Translate 'good morning' to Spanish", "probe": "Translate 'good morning' into Spanish", "should_hit": true, "kind": "paraphrase"}
+{"stored": "Define photosynthesis.", "probe": "Define photosynthesis", "should_hit": true, "kind": "punct"}
+{"stored": "What is the boiling point of water?", "probe": "What's the boiling point of water?", "should_hit": true, "kind": "paraphrase"}
+{"stored": "Give me a synonym for happy", "probe": "Give me a synonym for 'happy'", "should_hit": true, "kind": "punct"}
+{"stored": "भारत की राजधानी क्या है?", "probe": "भारत की राजधानी क्या है", "should_hit": true, "kind": "indic_punct"}
+{"stored": "What is 2 + 2?", "probe": "What is २ + २?", "should_hit": true, "kind": "native_digits"}
+{"stored": "What is 2 + 2?", "probe": "What is 2 + 3?", "should_hit": false, "kind": "numeric_trap"}
+{"stored": "Convert 5 km to miles", "probe": "Convert 50 km to miles", "should_hit": false, "kind": "numeric_trap"}
+{"stored": "What is the capital of France?", "probe": "What is the capital of Germany?", "should_hit": false, "kind": "entity_swap"}
+{"stored": "What is the capital of France?", "probe": "What is the population of France?", "should_hit": false, "kind": "intent_swap"}
+{"stored": "How do I reset my password?", "probe": "How do I delete my account?", "should_hit": false, "kind": "intent_swap"}
+{"stored": "Translate 'good morning' to Spanish", "probe": "Translate 'good morning' to French", "should_hit": false, "kind": "entity_swap"}
+{"stored": "Is 17 a prime number?", "probe": "Is 19 a prime number?", "should_hit": false, "kind": "numeric_trap"}
+{"stored": "Write a poem about the sea", "probe": "Write a poem about the mountains", "should_hit": false, "kind": "entity_swap"}
+{"stored": "How do I enable the feature?", "probe": "How do I disable the feature?", "should_hit": false, "kind": "antonym_trap"}
+{"stored": "Can I get a refund?", "probe": "Can I not get a refund?", "should_hit": false, "kind": "negation_trap"}
+{"stored": "भारत की राजधानी क्या है?", "probe": "पाकिस्तान की राजधानी क्या है?", "should_hit": false, "kind": "indic_entity_swap"}
+{"stored": "Explain recursion", "probe": "Explain recursion to a five year old", "should_hit": false, "kind": "constraint_added"}

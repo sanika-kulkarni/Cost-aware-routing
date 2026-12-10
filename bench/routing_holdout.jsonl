@@ -1,0 +1,24 @@
+{"prompt": "What year did India gain independence?", "label": "small", "cat": "easy_factual"}
+{"prompt": "Spell 'necessary' for me.", "label": "small", "cat": "easy_factual"}
+{"prompt": "Translate 'thank you very much' to French.", "label": "small", "cat": "easy_translate"}
+{"prompt": "Good evening!", "label": "small", "cat": "easy_chat"}
+{"prompt": "Rewrite this politely: 'send me the report now'", "label": "small", "cat": "easy_edit"}
+{"prompt": "How many days are in a leap year?", "label": "small", "cat": "easy_factual"}
+{"prompt": "Explain what an API is in one sentence.", "label": "small", "cat": "trap_keyword_easy"}
+{"prompt": "Why do we have leap years?", "label": "small", "cat": "trap_keyword_easy"}
+{"prompt": "What is the derivative of x squared?", "label": "small", "cat": "trap_keyword_easy"}
+{"prompt": "रोजा कैसे लिखते हैं? नमस्ते का अर्थ क्या है?", "label": "small", "cat": "indic_easy"}
+{"prompt": "தமிழ்நாட்டின் தலைநகரம் என்ன?", "label": "small", "cat": "indic_easy"}
+{"prompt": "Prove that there are infinitely many prime numbers.", "label": "large", "cat": "hard_math_short"}
+{"prompt": "Derive the closed form of the sum of a geometric series and show where it fails to converge.", "label": "large", "cat": "hard_math"}
+{"prompt": "Refactor this to be thread-safe:\n```java\nclass Counter { int n; void inc() { n++; } }\n```\nand explain which memory-model guarantees you rely on.", "label": "large", "cat": "hard_code"}
+{"prompt": "Implement Dijkstra's algorithm with a binary heap and discuss why it fails with negative edges.", "label": "large", "cat": "hard_code"}
+{"prompt": "Compare optimistic and pessimistic locking for a booking system, and recommend one with reasons.", "label": "large", "cat": "hard_reasoning"}
+{"prompt": "Our nightly ETL job started taking 3x longer after we added a column. Walk me through how to find the root cause.", "label": "large", "cat": "hard_reasoning"}
+{"prompt": "What are the security risks of storing JWTs in localStorage, and what is the better design? Justify it.", "label": "large", "cat": "hard_multipart"}
+{"prompt": "First summarize the CAP theorem, then show how DynamoDB and Spanner each make different trade-offs.", "label": "large", "cat": "hard_multipart"}
+{"prompt": "Is it better to rent or buy a house in Bangalore?", "label": "large", "cat": "trap_short_hard"}
+{"prompt": "How should I price my SaaS product?", "label": "large", "cat": "trap_short_hard"}
+{"prompt": "Write a lock-free queue in C++.", "label": "large", "cat": "trap_short_hard"}
+{"prompt": "बैंक ऑफ इंडिया के लोन की तुलना करो और विश्लेषण करो कि कौन सा बेहतर है और क्यों।", "label": "large", "cat": "indic_hard"}
+{"prompt": "ഡാറ്റാബേസ് ഇൻഡക്സിംഗ് എങ്ങനെ പ്രവർത്തിക്കുന്നു എന്ന് ഘട്ടം ഘട്ടമായി വിശദീകരിക്കുക, എന്തുകൊണ്ട് പ്രധാനമാണ്?", "label": "large", "cat": "indic_hard"}
