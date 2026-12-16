@@ -23,6 +23,15 @@ curl localhost:8000/v1/stats
 curl -X POST "localhost:8000/admin/chaos/small-a?mode=rate_limit"   # mock mode only: fail | rate_limit | ok
 ```
 
+## Docker
+```
+copy .env.example .env           # set PRIVATE_TOKEN (+ provider keys); GATEWAY_PROVIDER=mock works with no keys
+docker compose up --build
+curl localhost:8000/healthz
+curl localhost:8000/v1/stats -H "Authorization: Bearer <PRIVATE_TOKEN>"
+```
+`.env` is passed at runtime, never copied into the image. Runs a single worker (cache/breakers are in-memory) and is published on `127.0.0.1` only.
+
 ## Config (.env, never committed)
 Deployments are built from whichever keys exist. `GROQ_API_KEY`, `GROQ_API_KEY_2..9` (keys you legitimately own),
 `GEMINI_API_KEY`, `AZURE_OPENAI_*`. `GATEWAY_PROVIDER=mock` forces offline mode.

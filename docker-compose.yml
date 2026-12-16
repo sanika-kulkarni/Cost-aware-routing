@@ -1,0 +1,12 @@
+services:
+  gateway:
+    build: .
+    image: cost-aware-gateway
+    # Secrets (provider keys, PRIVATE_TOKEN, LangSmith) come from .env at runtime; they are never baked into the image.
+    env_file: .env
+    environment:
+      PRIVATE_TOKEN: ${PRIVATE_TOKEN:?set PRIVATE_TOKEN in .env}
+    # Bound to localhost only. Change to "8000:8000" (and put TLS in front) to expose it.
+    ports:
+      - "127.0.0.1:8000:8000"
+    restart: unless-stopped
