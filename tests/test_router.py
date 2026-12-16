@@ -215,7 +215,7 @@ async def test_tracing_off_is_harmless():
 # ---------------------------------------------------------------- HTTP API
 def test_http_api_headers_stats_and_chaos():
     r, _ = make_router()
-    c = TestClient(create_app(r))
+    c = TestClient(create_app(r, private_token="tok"), headers={"Authorization": "Bearer tok"})
     body = {"messages": [{"role": "user", "content": EASY}]}
     a, b = c.post("/v1/chat/completions", json=body), c.post("/v1/chat/completions", json=body)
     assert a.headers["x-gateway-cache"] == "miss" and b.headers["x-gateway-cache"] == "hit"
@@ -224,3 +224,22 @@ def test_http_api_headers_stats_and_chaos():
     assert c.post("/v1/chat/completions", json={**body, "stream": True}).status_code == 400
     assert c.post("/admin/chaos/small-a?mode=rate_limit").json()["mode"] == "rate_limit"
     assert c.post("/admin/chaos/nope").status_code == 404
+
+
+def test_http_auth_required_except_healthz():
+    r, _ = make_router()
+    body = {"messages": [{"role": "user", "content": EASY}]}
+    routes = [("post", "/v1/chat/completions", {"json": body}), ("get", "/v1/stats", {}),
+              ("post", "/admin/chaos/small-a?mode=ok", {})]
+    c = TestClient(create_app(r, private_token="tok"))
+    assert c.get("/healthz").status_code == 200
+    for m, path, kw in routes:
+        assert getattr(c, m)(path, **kw).status_code == 401                                   # no header
+        assert getattr(c, m)(path, headers={"Authorization": "Bearer nope"}, **kw).status_code == 401
+        assert getattr(c, m)(path, headers={"Authorization": "Bearer tok"}, **kw).status_code == 200
+    # fail-closed when the server has no token configured, even if the client sends an empty one
+    c2 = TestClient(create_app(r, private_token=""))
+    assert c2.get("/healthz").status_code == 200
+    for m, path, kw in routes:
+        assert getattr(c2, m)(path, headers={"Authorization": "Bearer "}, **kw).status_code in (401, 503)
+        assert getattr(c2, m)(path, headers={"Authorization": "Bearer tok"}, **kw).status_code == 503

@@ -1,8 +1,12 @@
 """FastAPI app. Run:  uvicorn gateway.main:app --reload"""
 from __future__ import annotations
 
-from fastapi import FastAPI, HTTPException
+import hmac
+import os
+
+from fastapi import Depends, FastAPI, HTTPException
 from fastapi.responses import JSONResponse
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .config import build_deployments
 from .models import ChatRequest
@@ -10,12 +14,24 @@ from .providers import MockProvider
 from .router import AllProvidersFailed, Router
 
 
-def create_app(router: Router | None = None) -> FastAPI:
+_bearer = HTTPBearer(auto_error=False)
+
+
+def create_app(router: Router | None = None, private_token: str | None = None) -> FastAPI:
+    """Every route except /healthz needs `Authorization: Bearer <PRIVATE_TOKEN>` (PRIVATE_TOKEN from .env).
+    Fail-closed: if no token is configured, protected routes answer 503 instead of being left open."""
     app = FastAPI(title="Cost-Aware Routing Gateway")
     r = router or Router(build_deployments())
     app.state.router = r
+    expected = (private_token if private_token is not None else os.getenv("PRIVATE_TOKEN", "")).strip()
 
-    @app.post("/v1/chat/completions")
+    def require_token(creds: HTTPAuthorizationCredentials | None = Depends(_bearer)) -> None:
+        if not expected:
+            raise HTTPException(503, "PRIVATE_TOKEN is not configured on the server")
+        if creds is None or not hmac.compare_digest(creds.credentials.encode(), expected.encode()):
+            raise HTTPException(401, "missing or invalid bearer token", headers={"WWW-Authenticate": "Bearer"})
+
+    @app.post("/v1/chat/completions", dependencies=[Depends(require_token)])
     async def chat(req: ChatRequest):
         if req.stream:
             raise HTTPException(400, "stream=true not supported by this gateway")
@@ -39,7 +55,7 @@ def create_app(router: Router | None = None) -> FastAPI:
                             "trace_id": res.trace_id},
             })
 
-    @app.get("/v1/stats")
+    @app.get("/v1/stats", dependencies=[Depends(require_token)])
     async def stats():
         return {**r.stats.snapshot(), "cache_entries": r.cache.size(),
                 "deployments": {d.name: {"tier": d.tier, "model": d.model, "breaker": d.breaker.state.value,
@@ -47,7 +63,7 @@ def create_app(router: Router | None = None) -> FastAPI:
                                       "ewma_latency_ms": None if d.ewma_latency_s is None else round(d.ewma_latency_s * 1000)}
                             for d in r.deployments}}
 
-    @app.post("/admin/chaos/{deployment}")
+    @app.post("/admin/chaos/{deployment}", dependencies=[Depends(require_token)])
     async def chaos(deployment: str, mode: str = "fail"):
         """Demo only (mock deployments): mode = fail | rate_limit | ok  -> watch breakers, cooldowns, failover."""
         d = next((d for d in r.deployments if d.name == deployment), None)
