@@ -9,7 +9,7 @@ latency-aware failover, and LangSmith tracing on every hop. Runs fully offline w
 ## Quick start (Windows)
 ```
 .venv\Scripts\activate
-python -m pytest -q              # 86 tests, offline, zero API calls
+python -m pytest -q              # 97 tests, offline, zero API calls
 python scripts\demo.py           # offline demo (mock providers)
 copy .env.example .env           # add GROQ_API_KEY (+ optional GEMINI / AZURE / LANGSMITH keys)
 python scripts\live_smoke.py     # ~10 real calls: validates keys/models, shows a cache hit
@@ -22,6 +22,14 @@ curl -X POST localhost:8000/v1/chat/completions -H "content-type: application/js
 curl localhost:8000/v1/stats
 curl -X POST "localhost:8000/admin/chaos/small-a?mode=rate_limit"   # mock mode only: fail | rate_limit | ok
 ```
+
+## Streaming & logging
+- `"stream": true` returns OpenAI-style SSE (`chat.completion.chunk` events, `data: [DONE]`; `stream_options.include_usage` supported).
+  The full answer is produced first (so failover, breakers, cache and the quality gate all apply) and then replayed in word-sized
+  chunks: clients that require streaming work, but time-to-first-token is not improved.
+- Logs are JSON lines on stderr (`LOG_FORMAT=text` for dev, `LOG_LEVEL`). Every request has a `request_id` (your `X-Request-ID` if
+  it is `[A-Za-z0-9._-]{1,64}`, else generated), echoed in the `x-request-id` response header and on every log line, including
+  failover / rate-limit / breaker events. Prompts, answers and tokens are never logged.
 
 ## Docker
 ```

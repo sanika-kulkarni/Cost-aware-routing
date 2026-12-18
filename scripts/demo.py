@@ -22,7 +22,7 @@ PROMPTS = [
     "Write a function: ```def merge(a, b): ...``` and explain why its complexity is optimal, then prove it.",
 ]
 
-def show(x): print(f"  served_by={x.served_by:8} attempts={[(a['deployment'], a['outcome']) for a in x.attempts]}")
+def show(x): print(f"  served_by={x.served_by:8} attempts={[(a.deployment, str(a.outcome)) for a in x.attempts]}")
 
 async def main():
     r = Router(build_deployments(), max_retries=0)

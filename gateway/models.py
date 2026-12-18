@@ -2,10 +2,30 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
+from enum import StrEnum
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict
+
+
+class Tier(StrEnum):
+    SMALL = "small"
+    LARGE = "large"
+
+    @property
+    def other(self) -> "Tier":
+        return Tier.LARGE if self is Tier.SMALL else Tier.SMALL
+
+
+class Outcome(StrEnum):
+    """How one deployment fared for one request. The values are part of the public API (`gateway.attempts`)."""
+    OK = "ok"
+    ERROR = "error"
+    RATE_LIMITED = "rate_limited"
+    COOLDOWN = "cooldown"
+    CIRCUIT_OPEN = "circuit_open"
+    QUALITY_ESCALATION = "quality_escalation"
 
 
 class ChatMessage(BaseModel):
@@ -38,9 +58,6 @@ class ChatRequest(BaseModel):
                            "tier": self.model if self.model in ("small", "large") else "auto"},
                           ensure_ascii=False, sort_keys=True)
 
-    def system_text(self) -> str:
-        return "\n".join(m.content for m in self.messages if m.role == "system")
-
 
 @dataclass
 class ProviderResult:
@@ -53,23 +70,94 @@ class ProviderResult:
 @dataclass
 class Classification:
     score: float          # 0.0 (trivial) .. 1.0 (very hard)
-    tier: str             # "small" | "large"
+    tier: Tier
     reasons: list[str]
 
 
 @dataclass
+class Attempt:
+    """One deployment's turn at a request (a skip, a failure, a 429, an escalation or the success)."""
+    deployment: str
+    outcome: Outcome
+    error: str | None = None
+    retry_after_s: float | None = None
+
+    def to_dict(self) -> dict:
+        return {k: v for k, v in asdict(self).items() if v is not None}
+
+
+@dataclass(kw_only=True)   # keyword-only: a dozen same-typed fields are too easy to transpose positionally
 class GatewayResult:
     content: str
     served_by: str        # deployment name, or "cache"
-    tier: str
-    cache_hit: bool
-    cache_similarity: float | None
+    tier: Tier
+    cache_hit: bool = False
+    cache_similarity: float | None = None
     complexity: float
     reasons: list[str]
-    attempts: list[dict[str, Any]]
-    prompt_tokens: int
-    completion_tokens: int
-    cost_usd: float
+    attempts: list[Attempt] = field(default_factory=list)
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+    cost_usd: float = 0.0
     baseline_cost_usd: float   # what the same call would cost on the large model
     latency_ms: float
     trace_id: str
+
+
+# ---- HTTP response schemas (OpenAI chat-completions shape plus a `gateway` block); they feed the generated OpenAPI docs
+class Usage(BaseModel):
+    prompt_tokens: int
+    completion_tokens: int
+    total_tokens: int
+
+
+class GatewayMeta(BaseModel):
+    """How the gateway served the request: the routing decision, failovers, cost and trace id."""
+    tier: Tier
+    served_by: str
+    complexity: float
+    reasons: list[str]
+    cache_hit: bool
+    cache_similarity: float | None
+    attempts: list[dict[str, Any]]
+    cost_usd: float
+    baseline_cost_usd: float
+    latency_ms: float
+    trace_id: str
+
+    @classmethod
+    def from_result(cls, res: GatewayResult) -> "GatewayMeta":
+        return cls(tier=res.tier, served_by=res.served_by, complexity=res.complexity, reasons=res.reasons,
+                   cache_hit=res.cache_hit, cache_similarity=res.cache_similarity,
+                   attempts=[a.to_dict() for a in res.attempts], cost_usd=res.cost_usd,
+                   baseline_cost_usd=res.baseline_cost_usd, latency_ms=round(res.latency_ms, 1), trace_id=res.trace_id)
+
+
+def usage_of(res: GatewayResult) -> Usage:
+    return Usage(prompt_tokens=res.prompt_tokens, completion_tokens=res.completion_tokens,
+                 total_tokens=res.prompt_tokens + res.completion_tokens)
+
+
+class Choice(BaseModel):
+    index: int = 0
+    finish_reason: str = "stop"
+    message: ChatMessage
+
+
+class ChatCompletionResponse(BaseModel):
+    object: str = "chat.completion"
+    model: str
+    choices: list[Choice]
+    usage: Usage
+    gateway: GatewayMeta
+
+    @classmethod
+    def from_result(cls, res: GatewayResult) -> "ChatCompletionResponse":
+        return cls(model=res.served_by, usage=usage_of(res), gateway=GatewayMeta.from_result(res),
+                   choices=[Choice(message=ChatMessage(role="assistant", content=res.content))])
+
+
+class ErrorResponse(BaseModel):
+    error: str
+    attempts: list[dict[str, Any]] = []
+    request_id: str = ""

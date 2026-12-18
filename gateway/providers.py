@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import asyncio
 import random
+from typing import Protocol
 
 import httpx
 
@@ -22,6 +23,14 @@ class ProviderError(Exception):
     def __init__(self, msg: str, retryable: bool = True, kind: str = "error", retry_after: float | None = None):
         super().__init__(msg)
         self.retryable, self.kind, self.retry_after = retryable, kind, retry_after
+
+
+class Provider(Protocol):
+    """What the router needs from an upstream: a name for logs/traces and one completion call."""
+    name: str
+
+    async def complete(self, model: str, messages: list[ChatMessage], temperature: float | None,
+                       max_tokens: int | None) -> ProviderResult: ...
 
 
 def est_tokens(text: str) -> int:
@@ -43,6 +52,10 @@ class MockProvider:
         self.calls = 0
         self._rng = random.Random(seed)
 
+    def set_mode(self, mode: str) -> None:
+        """Chaos switch: 'fail' -> 503s, 'rate_limit' -> 429s, anything else (e.g. 'ok') -> healthy."""
+        self.force_fail, self.force_rate_limit = mode == "fail", mode == "rate_limit"
+
     async def complete(self, model: str, messages: list[ChatMessage], temperature, max_tokens) -> ProviderResult:
         self.calls += 1
         await asyncio.sleep(self.latency_s)
@@ -62,6 +75,9 @@ class OpenAICompatProvider:
         self.name = name
         self._client = httpx.AsyncClient(base_url=base_url.rstrip("/"), timeout=timeout_s,
                                          headers=self._auth_headers(api_key))
+
+    async def aclose(self) -> None:
+        await self._client.aclose()
 
     @staticmethod
     def _auth_headers(api_key: str) -> dict:

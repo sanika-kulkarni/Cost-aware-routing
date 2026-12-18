@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 
-from .models import ChatRequest, Classification
+from .models import ChatRequest, Classification, Tier
 
 REASONING = re.compile(
     r"\b(why|explain|analy[sz]e|compare|trade-?offs?|design|architect|prove|derive|"
@@ -63,7 +63,8 @@ class ComplexityClassifier:
         if req.model == "frontier":
             req.model = "large"  # accept the old alias
         if req.model in ("small", "large"):
-            return Classification(1.0 if req.model == "large" else 0.0, req.model, ["forced by caller"])
+            tier = Tier(req.model)
+            return Classification(1.0 if tier is Tier.LARGE else 0.0, tier, ["forced by caller"])
 
         text = req.last_user_text()
         words = len(text.split())
@@ -94,5 +95,5 @@ class ComplexityClassifier:
             score -= 0.25; why.append("simple lookup pattern")
 
         score = max(0.0, min(1.0, score))
-        tier = "large" if score >= self.threshold else "small"
+        tier = Tier.LARGE if score >= self.threshold else Tier.SMALL
         return Classification(round(score, 2), tier, why or ["no complexity signals"])

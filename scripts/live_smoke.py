@@ -32,7 +32,7 @@ async def main():
             x = await r.handle(q(p))
             print(f"  {p[:50]:50} tier={x.tier:6} by={x.served_by:15} cache={'HIT' if x.cache_hit else 'miss'} {x.latency_ms:.0f}ms")
         except AllProvidersFailed as e:
-            print("  ALL FAILED:", e.attempts)
+            print("  ALL FAILED:", [a.to_dict() for a in e.attempts])
     print("\nstats:", r.stats.snapshot())
     from langsmith import Client
     Client().flush() if tracing_is_enabled() else None

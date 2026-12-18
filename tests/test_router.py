@@ -44,14 +44,14 @@ async def test_failover_within_tier_then_breaker_opens():
     r, d = make_router(max_retries=0)
     d["small-a"].provider.force_fail = True
     res = await r.handle(req("What is 1 + 1?"))
-    assert res.served_by == "small-b" and res.attempts[0]["outcome"] == "error"
+    assert res.served_by == "small-b" and res.attempts[0].outcome == "error"
     for i in range(3):
         await r.handle(req(f"Define term number {i * 7 + 100} please"))
     assert d["small-a"].breaker.state.value == "open"
     calls = d["small-a"].provider.calls
     res = await r.handle(req("Define a totally different thing 999"))
     assert d["small-a"].provider.calls == calls
-    assert res.attempts[0]["outcome"] == "circuit_open"
+    assert res.attempts[0].outcome == "circuit_open"
 
 
 async def test_small_tier_down_escalates_to_large():
@@ -103,11 +103,11 @@ async def test_429_cools_key_down_without_tripping_breaker_and_recovers(clock):
     d["small-a"].provider.force_rate_limit = True
     res = await r.handle(req("Define term 1"))
     assert res.served_by == "small-b"
-    assert res.attempts[0]["outcome"] == "rate_limited" and d["small-a"].provider.calls == 1  # no hammering/retry
+    assert res.attempts[0].outcome == "rate_limited" and d["small-a"].provider.calls == 1  # no hammering/retry
     assert d["small-a"].breaker.state.value == "closed"                                       # a 429 is not an outage
     calls = d["small-a"].provider.calls
     res = await r.handle(req("Define term 2"))
-    assert d["small-a"].provider.calls == calls and res.attempts[0]["outcome"] == "cooldown"  # skipped while cooling
+    assert d["small-a"].provider.calls == calls and res.attempts[0].outcome == "cooldown"  # skipped while cooling
     d["small-a"].provider.force_rate_limit = False
     clock.t += 6                                                                              # past retry_after=5s
     assert (await r.handle(req("Define term 3"))).served_by == "small-a"
@@ -221,7 +221,6 @@ def test_http_api_headers_stats_and_chaos():
     assert a.headers["x-gateway-cache"] == "miss" and b.headers["x-gateway-cache"] == "hit"
     s = c.get("/v1/stats").json()
     assert s["cache_hits"] == 1 and s["deployments"]["small-a"]["breaker"] == "closed"
-    assert c.post("/v1/chat/completions", json={**body, "stream": True}).status_code == 400
     assert c.post("/admin/chaos/small-a?mode=rate_limit").json()["mode"] == "rate_limit"
     assert c.post("/admin/chaos/nope").status_code == 404
 
@@ -243,3 +242,91 @@ def test_http_auth_required_except_healthz():
     for m, path, kw in routes:
         assert getattr(c2, m)(path, headers={"Authorization": "Bearer "}, **kw).status_code in (401, 503)
         assert getattr(c2, m)(path, headers={"Authorization": "Bearer tok"}, **kw).status_code == 503
+
+
+# ---------------------------------------------------------------- streaming + logging
+def _sse_events(text: str) -> list:
+    import json as _json
+    out = []
+    for block in text.strip().split("\n\n"):
+        assert block.startswith("data: ")
+        payload = block[len("data: "):]
+        out.append(payload if payload == "[DONE]" else _json.loads(payload))
+    return out
+
+
+def _client():
+    r, _ = make_router()
+    return TestClient(create_app(r, private_token="tok"), headers={"Authorization": "Bearer tok"})
+
+
+def test_stream_true_matches_non_stream_answer():
+    c = _client()
+    body = {"messages": [{"role": "user", "content": EASY}]}   # 2nd call is a cache hit -> byte-identical content
+    full = c.post("/v1/chat/completions", json=body).json()["choices"][0]["message"]["content"]
+    resp = c.post("/v1/chat/completions", json={**body, "stream": True})
+    assert resp.status_code == 200 and resp.headers["content-type"].startswith("text/event-stream")
+    assert resp.headers["x-gateway-tier"] and resp.headers["x-request-id"]
+    ev = _sse_events(resp.text)
+    assert ev[-1] == "[DONE]" and ev[0]["choices"][0]["delta"] == {"role": "assistant"}
+    assert "".join(e["choices"][0]["delta"].get("content", "") for e in ev[:-1] if e["choices"]) == full
+    finals = [e for e in ev[:-1] if e["choices"] and e["choices"][0]["finish_reason"] == "stop"]
+    assert len(finals) == 1 and "gateway" in finals[0]
+    assert not any("usage" in e for e in ev[:-1])                       # only when stream_options.include_usage
+
+
+def test_stream_include_usage_and_cache_hit():
+    c = _client()
+    body = {"messages": [{"role": "user", "content": EASY}], "stream": True, "stream_options": {"include_usage": True}}
+    c.post("/v1/chat/completions", json=body)
+    resp = c.post("/v1/chat/completions", json=body)
+    assert resp.headers["x-gateway-cache"] == "hit"
+    last = _sse_events(resp.text)[-2]
+    assert last["choices"] == [] and last["usage"]["total_tokens"] == last["usage"]["prompt_tokens"] + last["usage"]["completion_tokens"]
+
+
+def test_stream_all_providers_failed_is_plain_503():
+    r, _ = make_router()
+    for d in r.deployments:
+        d.provider.force_fail = True
+    c = TestClient(create_app(r, private_token="tok"), headers={"Authorization": "Bearer tok"})
+    resp = c.post("/v1/chat/completions", json={"messages": [{"role": "user", "content": EASY}], "stream": True})
+    assert resp.status_code == 503 and resp.json()["error"] == "all providers unavailable"
+
+
+def test_request_id_echoed_generated_and_unsafe_ids_replaced():
+    c = _client()
+    assert c.get("/healthz", headers={"x-request-id": "abc-123"}).headers["x-request-id"] == "abc-123"
+    assert len(c.get("/healthz").headers["x-request-id"]) == 32
+    bad = c.get("/healthz", headers={"x-request-id": "evil\\nforged=1 " + "x" * 80}).headers["x-request-id"]
+    assert bad != "evil" and len(bad) == 32
+
+
+def test_logs_are_structured_carry_request_id_and_never_contain_prompt_or_token():
+    import json as _json
+    import logging
+    from gateway.logging_setup import JsonFormatter
+
+    class Collect(logging.Handler):          # formats at emit time, while the request-id contextvar is still set
+        def __init__(self):
+            super().__init__(); self.lines = []; self.setFormatter(JsonFormatter())
+        def emit(self, record): self.lines.append(_json.loads(self.format(record)))
+
+    h, lg = Collect(), logging.getLogger("gateway")
+    old_level = lg.level
+    lg.addHandler(h); lg.setLevel("INFO")
+    try:
+        c = _client()
+        secret = "my-very-secret-prompt-text"
+        c.post("/v1/chat/completions", headers={"x-request-id": "rid-1"}, json={"messages": [{"role": "user", "content": secret}]})
+        c.get("/v1/stats", headers={"Authorization": "Bearer wrong-token"})
+    finally:
+        lg.removeHandler(h); lg.setLevel(old_level)
+    lines = h.lines
+    chat = next(l for l in lines if l["event"] == "chat_completion")
+    assert chat["request_id"] == "rid-1" and chat["served_by"] and "cost_usd" in chat
+    assert next(l for l in lines if l["event"] == "request" and l["path"] == "/v1/chat/completions")["status"] == 200
+    rej = next(l for l in lines if l["event"] == "auth_rejected")
+    assert rej["reason"] == "invalid" and rej["request_id"] != "-"
+    blob = _json.dumps(lines)
+    assert secret not in blob and "wrong-token" not in blob and "Bearer" not in blob

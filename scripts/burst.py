@@ -15,9 +15,9 @@ async def one(r, i):
     try:
         x = await r.handle(ChatRequest(model="small", temperature=1.0, max_tokens=8,
                                        messages=[ChatMessage(role="user", content=f"Say the number {i}")]))
-        return [(a["deployment"], a["outcome"]) for a in x.attempts]
+        return [(a.deployment, a.outcome) for a in x.attempts]
     except AllProvidersFailed as e:
-        return [("ALL_FAILED", a["outcome"]) for a in e.attempts]
+        return [("ALL_FAILED", a.outcome) for a in e.attempts]
 
 async def main():
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 40
