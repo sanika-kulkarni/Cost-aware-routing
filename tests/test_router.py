@@ -243,3 +243,14 @@ def test_http_auth_required_except_healthz():
     for m, path, kw in routes:
         assert getattr(c2, m)(path, headers={"Authorization": "Bearer "}, **kw).status_code in (401, 503)
         assert getattr(c2, m)(path, headers={"Authorization": "Bearer tok"}, **kw).status_code == 503
+
+
+@pytest.mark.parametrize("messages", [
+    [],
+    [{"role": "system", "content": "You are a pirate"}],
+])
+def test_http_rejects_requests_without_a_user_message(messages):
+    r, _ = make_router()
+    c = TestClient(create_app(r, private_token="tok"), headers={"Authorization": "Bearer tok"})
+    response = c.post("/v1/chat/completions", json={"messages": messages})
+    assert response.status_code == 422

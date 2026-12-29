@@ -135,7 +135,9 @@ def test_lru_eviction_keeps_most_recent(ops):
 @given(st.lists(st.tuples(st.sampled_from(["user", "assistant", "system"]), st.text(max_size=30)), min_size=1, max_size=6),
        st.one_of(st.none(), st.integers(1, 4000)), st.sampled_from(["auto", "small", "large"]))
 def test_cache_context_is_deterministic_and_sensitive(msgs, mt, model):
-    mk = lambda **o: R(messages=[M(role=r, content=c) for r, c in msgs], **{"max_tokens": mt, "model": model, **o})
+    mk = lambda **o: R(messages=[M(role="user", content="query")] +
+                       [M(role=r, content=c) for r, c in msgs],
+                       **{"max_tokens": mt, "model": model, **o})
     assert mk().cache_context() == mk().cache_context()
     other_mt = (mt or 0) + 1
     assert mk().cache_context() != mk(max_tokens=other_mt).cache_context()
