@@ -21,7 +21,7 @@ class State(str, Enum):
 
 
 class CircuitBreaker:
-    def __init__(self, name: str, failure_threshold: int = 3, recovery_s: float = 30.0,
+    def __init__(self, name: str = "", failure_threshold: int = 3, recovery_s: float = 30.0,
                  half_open_max: int = 1, clock: Callable[[], float] = time.monotonic):
         self.name, self.failure_threshold, self.recovery_s = name, failure_threshold, recovery_s
         self.half_open_max, self.clock = half_open_max, clock

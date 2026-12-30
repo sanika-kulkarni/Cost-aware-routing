@@ -6,10 +6,14 @@ import string
 
 from hypothesis import given, settings, strategies as st
 
-from gateway.cache import SemanticCache, _TOK, normalize
+from gateway.cache import HashingEmbedder, SemanticCache, _TOK, normalize
 from gateway.models import ChatMessage as M, ChatRequest as R
 from gateway.providers import MockProvider
 from gateway.router import Deployment, Router
+
+class SemanticLike(HashingEmbedder):
+    lexical = False   # switches the word-order guard off, so the numeric guard is tested on its own
+
 
 SETTINGS = settings(max_examples=150, deadline=None)
 words = st.text(alphabet=string.ascii_letters + " ", min_size=1, max_size=60).filter(lambda s: _TOK.search(normalize(s)))
@@ -95,7 +99,7 @@ def test_namespaces_never_leak(text, ns_a, ns_b):
 def test_different_numbers_never_hit(a, b, x, y):
     if (a, b) == (x, y):
         return
-    c = SemanticCache(threshold=0.5)          # even with a deliberately loose threshold the numeric guard must hold
+    c = SemanticCache(SemanticLike(), threshold=0.5)          # even with a deliberately loose threshold the numeric guard must hold
     c.store("", f"What is {a} + {b}?", {"v": 1})
     assert c.lookup("", f"What is {x} + {y}?")[0] is None
 

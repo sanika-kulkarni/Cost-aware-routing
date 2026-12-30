@@ -3,6 +3,7 @@
 Safety rails (the part interviewers care about):
   * namespace = hash(system prompt)  -> never serve across different instructions
   * numbers must match exactly       -> "2+2" must not hit "2+3" (embeddings blur digits)
+  * lexical embedder: same words in the same order -> "enable X" must not hit "disable X", nor "A to B" hit "B to A"
   * skip when temperature is high    -> caller wants variety, not a replay
   * TTL + LRU bound                  -> staleness and memory are capped
 """
@@ -32,6 +33,14 @@ def normalize(text: str) -> str:
                    for ch in t)
 
 
+_EDGE_PUNCT = ".,?;:'\"()[]\u0964\u0965\u060c\u061f\u2018\u2019\u201c\u201d"
+
+
+def word_sequence(text: str) -> tuple[str, ...]:
+    """The words in order, ignoring case, spacing and surrounding punctuation. Symbols such as < > + # are kept."""
+    return tuple(w for w in (t.strip(_EDGE_PUNCT) for t in normalize(text).split()) if w)
+
+
 class Embedder(Protocol):
     def embed(self, text: str) -> np.ndarray: ...
 
@@ -40,6 +49,8 @@ class HashingEmbedder:
     """Offline, deterministic embedder (feature hashing of word uni/bi-grams + char 3-grams).
     Catches near-duplicates/rephrasings of surface form. Swap for a real embedding model
     (e.g. text-embedding-3-small) by implementing `embed` — the cache doesn't change."""
+
+    lexical = True   # similarity is about surface form, not meaning, so the cache also requires the same word sequence
 
     def __init__(self, dim: int = 512):
         self.dim = dim
@@ -67,6 +78,7 @@ class CacheEntry:
     numbers: tuple[str, ...]
     value: dict
     expires: float
+    words: tuple[str, ...] = ()
 
 
 class SemanticCache:
@@ -81,6 +93,9 @@ class SemanticCache:
     @staticmethod
     def cacheable(temperature: float | None) -> bool:
         return temperature is None or temperature <= 0.3
+
+    def _words(self, query: str) -> tuple[str, ...]:
+        return word_sequence(query) if getattr(self.embedder, "lexical", False) else ()
 
     @staticmethod
     def _namespace(system: str) -> str:
@@ -99,6 +114,8 @@ class SemanticCache:
         q = self.embedder.embed(query)
         nums = tuple(_NUM.findall(normalize(query)))
         ids = [k for k, e in bucket.items() if e.numbers == nums]  # numeric guard
+        words = self._words(query)
+        ids = [k for k in ids if bucket[k].words == words]  # word-order guard
         if not ids:
             return None, 0.0
         sims = np.stack([bucket[k].vec for k in ids]) @ q
@@ -114,10 +131,11 @@ class SemanticCache:
         vec, nums = self.embedder.embed(query), tuple(_NUM.findall(normalize(query)))
         # Same question stored again (e.g. two concurrent identical misses): REPLACE, don't pile up. Otherwise duplicates
         # eat capacity and lookup's argmax tie-break would keep serving the older, staler answer.
-        for k in [k for k, e in bucket.items() if e.numbers == nums and float(e.vec @ vec) >= 0.9999]:
+        words = self._words(query)
+        for k in [k for k, e in bucket.items() if e.numbers == nums and e.words == words and float(e.vec @ vec) >= 0.9999]:
             del bucket[k]
         self._next_id += 1
-        bucket[self._next_id] = CacheEntry(vec, nums, value, self.clock() + self.ttl_s)
+        bucket[self._next_id] = CacheEntry(vec, nums, value, self.clock() + self.ttl_s, words)
         while len(bucket) > self.max_entries:
             bucket.popitem(last=False)
 

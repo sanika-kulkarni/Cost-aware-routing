@@ -41,7 +41,7 @@ async def test_malformed_upstream_payload_fails_over_instead_of_500():
     clock = Clock()
     r, p = build(clock, {"s1": Boom("s1", 0), "s2": MockProvider("s2", 0), "l1": MockProvider("l1", 0)})
     x = await r.handle(user(EASY))
-    assert x.served_by == "s2" and x.attempts[0]["outcome"] == "error"
+    assert x.served_by == "s2" and x.attempts[0].outcome == "error"
 
 
 async def test_invalid_json_in_200_response_is_an_upstream_fault():
@@ -96,7 +96,7 @@ async def test_degraded_mode_is_visible_never_silent():
     r, p = build(clock)
     p["l1"].force_fail = True
     x = await r.handle(user(HARD))
-    assert x.tier == "small" and any(a["deployment"] == "l1" and a["outcome"] == "error" for a in x.attempts)
+    assert x.tier == "small" and any(a.deployment == "l1" and a.outcome == "error" for a in x.attempts)
 
 
 async def test_total_outage_raises_all_providers_failed_with_every_attempt_recorded():
@@ -105,7 +105,7 @@ async def test_total_outage_raises_all_providers_failed_with_every_attempt_recor
     for m in p.values(): m.force_fail = True
     with pytest.raises(AllProvidersFailed) as e:
         await r.handle(user(EASY))
-    assert {a["deployment"] for a in e.value.attempts} == {"s1", "s2", "l1"}
+    assert {a.deployment for a in e.value.attempts} == {"s1", "s2", "l1"}
 
 
 # ------------------------------------------------------------------ fault-injection simulation
@@ -146,11 +146,11 @@ def check_invariants(r, outcomes):
     assert sum(s.by_tier.values()) == sum(s.by_deployment.values())
     assert 0 <= s.cost_usd <= s.baseline_usd + 1e-12                            # routing can never cost MORE than all-large
     for x in served:
-        assert x.attempts == [] or x.attempts[-1]["outcome"] == "ok"           # the last attempt is the one that served
+        assert x.attempts == [] or x.attempts[-1].outcome == "ok"           # the last attempt is the one that served
         assert x.served_by == "cache" or x.served_by in {d.name for d in r.deployments}
         assert x.cost_usd >= 0 and x.content != "" or x.tier == "large"        # blank only possible from a (non-gated) large tier
     for f in failed:
-        assert f.attempts and all(a["outcome"] != "ok" for a in f.attempts)     # a failure never hides a success
+        assert f.attempts and all(a.outcome != "ok" for a in f.attempts)     # a failure never hides a success
 
 
 WEIGHTS = st.fixed_dictionaries({k: st.integers(0, 10) for k in ("ok", "503", "429", "timeout", "crash", "blank", "badreq")}) \

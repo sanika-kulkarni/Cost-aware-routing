@@ -7,6 +7,8 @@
 Uses real providers if keys are in .env (otherwise mock). Costs ~1 request per new question; repeats are cache hits.
 """
 import argparse, asyncio, pathlib, sys
+for _s in (sys.stdout, sys.stderr):
+    _s.reconfigure(encoding="utf-8", errors="replace")  # Indic scripts on Windows consoles
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from gateway.config import build_deployments
@@ -25,13 +27,13 @@ async def ask(r, a, text):
     try:
         x = await r.handle(build_req(a, text))
     except AllProvidersFailed as e:
-        print("\nALL PROVIDERS FAILED:"); [print("  ", t) for t in e.attempts]; return
+        print("\nALL PROVIDERS FAILED:"); [print("  ", t.to_dict()) for t in e.attempts]; return
     print(f"\n{x.content.strip() or '(empty answer - raise --max-tokens; reasoning models spend tokens thinking)'}\n")
     print(f"--- routing: tier={x.tier} | served_by={x.served_by} | cache={'HIT (sim %.2f)' % x.cache_similarity if x.cache_hit else 'miss'}"
           f" | complexity={x.complexity} ({'; '.join(x.reasons)})")
     print(f"--- {x.latency_ms:.0f} ms | tokens in/out={x.prompt_tokens}/{x.completion_tokens} | notional cost ${x.cost_usd:.6f}"
           + (f" | trace={x.trace_id}" if x.trace_id else ""))
-    skipped = [(t['deployment'], t['outcome']) for t in x.attempts if t['outcome'] != 'ok']
+    skipped = [(t.deployment, str(t.outcome)) for t in x.attempts if t.outcome != 'ok']
     if skipped: print(f"--- skipped/failed before success: {skipped}")
 
 
