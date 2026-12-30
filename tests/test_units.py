@@ -53,6 +53,21 @@ def test_cache_skips_high_temperature():
     assert not SemanticCache.cacheable(0.9) and SemanticCache.cacheable(0.0) and SemanticCache.cacheable(None)
 
 
+def test_cache_context_and_query_are_safe_when_no_user_message_exists():
+    req = ChatRequest.model_construct(
+        model="auto",
+        messages=[
+            ChatMessage(role="system", content="You are a pirate"),
+            ChatMessage(role="system", content="Be concise"),
+        ],
+        temperature=None,
+        max_tokens=None,
+    )
+    assert req.last_user_text() == ""
+    assert '"h"' in req.cache_context()
+    assert "pirate" in req.cache_context()
+
+
 # ---- breaker
 def test_breaker_lifecycle(clock):
     b = CircuitBreaker("x", failure_threshold=2, recovery_s=30, clock=clock)

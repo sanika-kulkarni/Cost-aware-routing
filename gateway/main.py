@@ -105,7 +105,7 @@ async def all_providers_failed(_: Request, exc: AllProvidersFailed) -> JSONRespo
 
 async def invalid_request(_: Request, exc: RequestValidationError) -> JSONResponse:
     """422 without echoing the input back: NaN or a lone surrogate cannot be re-serialised and would turn into a 500."""
-    detail = [{"type": e["type"], "loc": e["loc"], "msg": e["msg"] if e["type"] != "value_error" else "invalid value"}
+    detail = [{"type": e["type"], "loc": e["loc"], "msg": e["msg"]}
               for e in exc.errors()]
     return JSONResponse(status_code=422, content={"detail": detail})
 

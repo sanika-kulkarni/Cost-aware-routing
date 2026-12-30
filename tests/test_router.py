@@ -330,3 +330,14 @@ def test_logs_are_structured_carry_request_id_and_never_contain_prompt_or_token(
     assert rej["reason"] == "invalid" and rej["request_id"] != "-"
     blob = _json.dumps(lines)
     assert secret not in blob and "wrong-token" not in blob and "Bearer" not in blob
+
+
+@pytest.mark.parametrize("messages", [
+    [],
+    [{"role": "system", "content": "You are a pirate"}],
+])
+def test_http_rejects_requests_without_a_user_message(messages):
+    r, _ = make_router()
+    c = TestClient(create_app(r, private_token="tok"), headers={"Authorization": "Bearer tok"})
+    response = c.post("/v1/chat/completions", json={"messages": messages})
+    assert response.status_code == 422
