@@ -19,6 +19,9 @@ class Settings:
     private_token: str = ""                   # bearer token for every route except /healthz
     log_format: str = "json"                  # json | text
     log_level: str = "INFO"
+    max_body_bytes: int = 262_144
+    rate_limit_rpm: int = 120                 # 0 = off
+    daily_token_budget: int = 0               # 0 = off
 
     groq_keys: tuple[str, ...] = ()
     groq_small_model: str = "openai/gpt-oss-20b"
@@ -47,6 +50,9 @@ class Settings:
             private_token=get("PRIVATE_TOKEN"),
             log_format=get("LOG_FORMAT", d.log_format).lower(),
             log_level=get("LOG_LEVEL", d.log_level).upper(),
+            max_body_bytes=int(get("MAX_BODY_BYTES", str(d.max_body_bytes))),
+            rate_limit_rpm=int(get("RATE_LIMIT_RPM", str(d.rate_limit_rpm))),
+            daily_token_budget=int(get("DAILY_TOKEN_BUDGET", str(d.daily_token_budget))),
             groq_keys=tuple(k for k in (get(n) for n in groq_names) if k),
             groq_small_model=get("GROQ_SMALL_MODEL", d.groq_small_model),
             groq_large_model=get("GROQ_LARGE_MODEL", d.groq_large_model),

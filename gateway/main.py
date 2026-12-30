@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
 from .config import build_deployments
+from .limits import BodySizeLimit, UsageLimiter
 from .logging_setup import configure_logging, log_event, new_request_id, request_id_var
 from .models import ChatCompletionResponse, ChatRequest, ErrorResponse, GatewayMeta, GatewayResult, usage_of
 from .providers import MockProvider
@@ -120,7 +121,14 @@ def _router_of(request: Request) -> Router:
 
 @api.post("/v1/chat/completions", response_model=ChatCompletionResponse, responses={503: {"model": ErrorResponse}})
 async def chat(req: ChatRequest, request: Request, response: Response):
+    limiter: UsageLimiter = request.app.state.limiter
+    caller = "private-token"                     # one shared token today, so one shared allowance
+    wait = limiter.check(caller)
+    if wait is not None:
+        log_event(chat_log, logging.WARNING, "usage_limited", retry_after_s=wait)
+        raise HTTPException(429, "rate limit or daily token budget exceeded", headers={"Retry-After": str(wait)})
     res = await _router_of(request).handle(req)
+    limiter.record_tokens(caller, res.prompt_tokens + res.completion_tokens)
     log_event(chat_log, logging.INFO, "chat_completion", requested_model=req.model, stream=req.stream,
               tier=res.tier, served_by=res.served_by, cache_hit=res.cache_hit, attempts=len(res.attempts),
               prompt_tokens=res.prompt_tokens, completion_tokens=res.completion_tokens,
@@ -182,6 +190,8 @@ def create_app(router: Router | None = None, private_token: str | None = None,
     app = FastAPI(title="Cost-Aware Routing Gateway", lifespan=_make_lifespan(cfg))
     app.state.router = router or Router(build_deployments(cfg))
     app.state.private_token = (cfg.private_token if private_token is None else private_token).strip()
+    app.state.limiter = UsageLimiter(cfg.rate_limit_rpm, cfg.daily_token_budget)
+    app.add_middleware(BodySizeLimit, max_bytes=cfg.max_body_bytes)   # added first, so it runs inside request_context
     app.middleware("http")(request_context)
     app.add_exception_handler(AllProvidersFailed, all_providers_failed)
     app.add_exception_handler(RequestValidationError, invalid_request)

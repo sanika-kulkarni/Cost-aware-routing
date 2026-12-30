@@ -43,7 +43,10 @@ curl localhost:8000/v1/stats -H "Authorization: Bearer <PRIVATE_TOKEN>"
 ## Config (.env, never committed)
 Deployments are built from whichever keys exist. `GROQ_API_KEY`, `GROQ_API_KEY_2..9` (keys you legitimately own),
 `GEMINI_API_KEY`, `AZURE_OPENAI_*`. `GATEWAY_PROVIDER=mock` forces offline mode.
-Tracing: `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`; add `LANGSMITH_HIDE_INPUTS=true` to keep prompts local.
+Limits: bodies over `MAX_BODY_BYTES` get 413, and chat requests over `RATE_LIMIT_RPM` or `DAILY_TOKEN_BUDGET` get 429
+(see `.env.example`). `tools`, `logprobs` and `n > 1` are rejected with 422.
+
+Tracing (off by default): `LANGSMITH_TRACING=true`, `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT`; add `LANGSMITH_HIDE_INPUTS=true` to keep prompts local.
 
 ## Benchmarks
 Routing accuracy, cache hit/false-hit rate, gateway overhead and cost savings: [docs/BENCHMARKS.md](docs/BENCHMARKS.md) (`python bench/run_benchmark.py`). How prompts are classified, with failure cases: [docs/ROUTING.md](docs/ROUTING.md). What is proven about routing/caching reliability (property tests, fault injection, mutation check): [docs/RELIABILITY.md](docs/RELIABILITY.md).

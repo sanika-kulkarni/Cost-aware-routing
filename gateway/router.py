@@ -173,8 +173,10 @@ class Router:
                       "ls_temperature": req.temperature, "gateway.tier": dep.tier,
                       "gateway.attempt": attempt, "gateway.deployment": dep.name})
         t = time.perf_counter()
+        params = req.forwarded_params()
         res: ProviderResult = await asyncio.wait_for(
-            dep.provider.complete(dep.model, req.messages, req.temperature, req.max_tokens), self.timeout_s)
+            dep.provider.complete(dep.model, req.messages, req.temperature, req.max_tokens,
+                                  **({"params": params} if params else {})), self.timeout_s)
         dep.observe_latency(time.perf_counter() - t)
         # Shape LangSmith understands -> token + cost columns in the UI
         return {"choices": [{"message": {"role": "assistant", "content": res.content}}],
@@ -215,7 +217,7 @@ class Router:
             cost = dep.cost(res.prompt_tokens, res.completion_tokens)
             base = self._baseline_ref.cost(res.prompt_tokens, res.completion_tokens)
             self.stats.record_served(dep, cost, base)
-            if use_cache:
+            if use_cache and res.content.strip():   # a blank answer must not be replayed for an hour
                 self._cache_store(system, query, {"content": res.content, "tier": dep.tier,
                                                   "prompt_tokens": res.prompt_tokens,
                                                   "completion_tokens": res.completion_tokens})
