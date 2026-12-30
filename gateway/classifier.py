@@ -13,7 +13,7 @@ from .models import ChatRequest, Classification, Tier
 REASONING = re.compile(
     r"\b(why|explain|analy[sz]e|compare|trade-?offs?|design|architect|prove|derive|"
     r"step[- ]by[- ]step|optimi[sz]e|evaluate|critique|strategy|root cause)\b", re.I)
-CODE = re.compile(r"```|\bdef \w+\(|\bclass \w+|\bSELECT\b.+\bFROM\b|=>|#include|\bimport \w+", re.I | re.S)
+CODE = re.compile(r"```|\bdef \w+\(|\bclass \w+|\bSELECT\b[^;]{1,500}?\bFROM\b|=>|#include|\bimport \w+", re.I | re.S)
 MATH = re.compile(r"[∑∫√]|\b(integral|derivative|theorem|probability|matrix|equation|eigen\w*|gradient|"
                   r"determinant|convergen\w*|logarithm)\b", re.I)
 # Verbs that demand a *worked argument*, not a lookup. Length-independent: "Prove X." is 5 words and still hard.
@@ -54,6 +54,9 @@ SIMPLE_IN = re.compile("|".join([
 ]))
 
 
+MAX_SCAN_CHARS = 20_000   # regex signals look at the start and end of a longer prompt, bounding time on the event loop
+
+
 class ComplexityClassifier:
     def __init__(self, threshold: float = 0.35):
         self.threshold = threshold
@@ -68,6 +71,8 @@ class ComplexityClassifier:
 
         text = req.last_user_text()
         words = len(text.split())
+        if len(text) > MAX_SCAN_CHARS:
+            text = text[:MAX_SCAN_CHARS // 2] + "\n" + text[-MAX_SCAN_CHARS // 2:]
         score, why = 0.0, []
 
         if words > 150:

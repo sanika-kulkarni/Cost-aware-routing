@@ -21,6 +21,8 @@ MUTANTS = [
      "float(e.vec @ vec) >= 0.9999]", "float(e.vec @ vec) >= 9.9]", [CACHE, RTR]),
     ("cache numeric guard removed", "gateway/cache.py", "replace",
      "if e.numbers == nums]  # numeric guard", "]  # numeric guard", [CACHE]),
+    ("cache word-order guard removed", "gateway/cache.py", "replace",
+     "if bucket[k].words == words]  # word-order guard", "]  # word-order guard", ["tests/test_security_high.py"]),
 ]
 
 

@@ -99,6 +99,9 @@ class OpenAICompatProvider:
             r = await self._client.post(self._path(model), json=self._body(model, messages, temperature, max_tokens))
         except httpx.HTTPError as e:
             raise ProviderError(f"{self.name}: {type(e).__name__}", retryable=True) from e
+        except (TypeError, ValueError) as e:
+            # The request could not be built (not serialisable). That is our problem, not upstream health.
+            raise ProviderError(f"{self.name}: could not encode request", retryable=False) from e
         if r.status_code == 429:
             raise ProviderError(f"{self.name}: HTTP 429", retryable=True, kind="rate_limit",
                                 retry_after=_retry_after(r.headers))

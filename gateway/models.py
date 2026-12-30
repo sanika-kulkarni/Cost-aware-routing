@@ -6,7 +6,7 @@ from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 from typing import Any
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 
 class Tier(StrEnum):
@@ -37,9 +37,24 @@ class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="allow")
     model: str = "auto"  # "auto" = let the gateway decide; "small"/"large" = force a tier
     messages: list[ChatMessage]
-    temperature: float | None = None
+    temperature: float | None = Field(default=None, allow_inf_nan=False)
     max_tokens: int | None = None
     stream: bool = False
+
+    # Text that cannot be encoded as UTF-8 (lone surrogates) would only fail later, while calling the provider.
+    @field_validator("model")
+    @classmethod
+    def _utf8_model(cls, v: str) -> str:
+        v.encode()      # UnicodeEncodeError is a ValueError -> 422
+        return v
+
+    @field_validator("messages")
+    @classmethod
+    def _utf8_messages(cls, v: list[ChatMessage]) -> list[ChatMessage]:
+        for m in v:
+            m.role.encode()
+            m.content.encode()
+        return v
 
     def last_user_text(self) -> str:
         for m in reversed(self.messages):

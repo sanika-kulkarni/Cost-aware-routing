@@ -10,6 +10,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request, Response
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 
@@ -102,6 +103,13 @@ async def all_providers_failed(_: Request, exc: AllProvidersFailed) -> JSONRespo
     return JSONResponse(status_code=503, content=body.model_dump())
 
 
+async def invalid_request(_: Request, exc: RequestValidationError) -> JSONResponse:
+    """422 without echoing the input back: NaN or a lone surrogate cannot be re-serialised and would turn into a 500."""
+    detail = [{"type": e["type"], "loc": e["loc"], "msg": e["msg"] if e["type"] != "value_error" else "invalid value"}
+              for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": detail})
+
+
 # ---------------------------------------------------------------- routes (all behind require_token)
 api = APIRouter(dependencies=[Depends(require_token)])
 
@@ -176,6 +184,7 @@ def create_app(router: Router | None = None, private_token: str | None = None,
     app.state.private_token = (cfg.private_token if private_token is None else private_token).strip()
     app.middleware("http")(request_context)
     app.add_exception_handler(AllProvidersFailed, all_providers_failed)
+    app.add_exception_handler(RequestValidationError, invalid_request)
     app.include_router(api)
 
     @app.get("/healthz")
