@@ -4,9 +4,17 @@ from __future__ import annotations
 import json
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
-from typing import Any
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+
+MAX_MESSAGES = 500
+MAX_OUTPUT_TOKENS = 32_768
+# Optional OpenAI parameters that are forwarded upstream and are part of the cache key.
+FORWARDED_PARAMS = ("stop", "response_format", "top_p", "seed", "presence_penalty", "frequency_penalty")
+# Parameters the gateway cannot honour (it returns one text answer): rejected rather than silently ignored.
+UNSUPPORTED_PARAMS = ("tools", "tool_choice", "functions", "function_call", "logprobs", "top_logprobs", "logit_bias")
 
 
 class Tier(StrEnum):
@@ -36,10 +44,35 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     model_config = ConfigDict(extra="allow")
     model: str = "auto"  # "auto" = let the gateway decide; "small"/"large" = force a tier
-    messages: list[ChatMessage] = Field(min_length=1)
-    temperature: float | None = Field(default=None, allow_inf_nan=False)
-    max_tokens: int | None = None
+    messages: list[ChatMessage] = Field(min_length=1, max_length=MAX_MESSAGES)
+    temperature: float | None = Field(default=None, ge=0, le=2, allow_inf_nan=False)
+    max_tokens: int | None = Field(default=None, ge=1, le=MAX_OUTPUT_TOKENS)
     stream: bool = False
+    stop: str | list[str] | None = None
+    response_format: dict[str, Any] | None = None
+    top_p: float | None = Field(default=None, ge=0, le=1, allow_inf_nan=False)
+    seed: int | None = None
+    presence_penalty: float | None = Field(default=None, ge=-2, le=2, allow_inf_nan=False)
+    frequency_penalty: float | None = Field(default=None, ge=-2, le=2, allow_inf_nan=False)
+    n: Literal[1] | None = None
+
+    @model_validator(mode="before")
+    @classmethod
+    def _reject_unsupported(cls, data: Any) -> Any:
+        if isinstance(data, dict):
+            used = [k for k in UNSUPPORTED_PARAMS if data.get(k) is not None]
+            if used:
+                raise ValueError(f"unsupported parameter(s): {', '.join(used)}")
+        return data
+
+    @field_validator("stop", "response_format")
+    @classmethod
+    def _encodable(cls, v: Any) -> Any:
+        json.dumps(v, ensure_ascii=False, allow_nan=False).encode()
+        return v
+
+    def forwarded_params(self) -> dict[str, Any]:
+        return {k: getattr(self, k) for k in FORWARDED_PARAMS if getattr(self, k) is not None}
 
     # Text that cannot be encoded as UTF-8 (lone surrogates) would only fail later, while calling the provider.
     @field_validator("model")
@@ -76,7 +109,8 @@ class ChatRequest(BaseModel):
         qi = next((i for i in range(len(self.messages) - 1, -1, -1) if self.messages[i].role == "user"), None)
         history = [[m.role, m.content] for i, m in enumerate(self.messages) if i != qi]
         return json.dumps({"h": history, "max_tokens": self.max_tokens,
-                           "tier": self.model if self.model in ("small", "large") else "auto"},
+                           "tier": self.model if self.model in ("small", "large") else "auto",
+                           "params": self.forwarded_params()},
                           ensure_ascii=False, sort_keys=True)
 
 

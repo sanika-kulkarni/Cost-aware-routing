@@ -103,7 +103,7 @@ class FixedOutputMock(MockProvider):
         super().__init__(name, latency_s=0.0)
         self.out_tokens = out_tokens
 
-    async def complete(self, model, messages, temperature, max_tokens):
+    async def complete(self, model, messages, temperature, max_tokens, params=None):
         self.calls += 1
         return ProviderResult("ok " * self.out_tokens, sum(est_tokens(m.content) for m in messages), self.out_tokens, model)
 

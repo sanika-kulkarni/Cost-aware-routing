@@ -6,8 +6,9 @@
 from __future__ import annotations
 
 import asyncio
+import math
 import random
-from typing import Protocol
+from typing import Any, Protocol
 
 import httpx
 
@@ -15,6 +16,7 @@ from .models import ChatMessage, ProviderResult
 
 GROQ_URL = "https://api.groq.com/openai/v1"
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/openai"
+MAX_RETRY_AFTER_S = 3600.0
 
 
 class ProviderError(Exception):
@@ -30,7 +32,7 @@ class Provider(Protocol):
     name: str
 
     async def complete(self, model: str, messages: list[ChatMessage], temperature: float | None,
-                       max_tokens: int | None) -> ProviderResult: ...
+                       max_tokens: int | None, params: dict[str, Any] | None = None) -> ProviderResult: ...
 
 
 def est_tokens(text: str) -> int:
@@ -38,10 +40,12 @@ def est_tokens(text: str) -> int:
 
 
 def _retry_after(headers) -> float | None:
+    """Seconds to wait, or None if absent or nonsense (inf, nan, <= 0). Capped so a key is never parked for good."""
     try:
-        return float(headers.get("retry-after"))
+        value = float(headers.get("retry-after"))
     except (TypeError, ValueError):
         return None
+    return min(value, MAX_RETRY_AFTER_S) if math.isfinite(value) and value > 0 else None
 
 
 class MockProvider:
@@ -56,7 +60,8 @@ class MockProvider:
         """Chaos switch: 'fail' -> 503s, 'rate_limit' -> 429s, anything else (e.g. 'ok') -> healthy."""
         self.force_fail, self.force_rate_limit = mode == "fail", mode == "rate_limit"
 
-    async def complete(self, model: str, messages: list[ChatMessage], temperature, max_tokens) -> ProviderResult:
+    async def complete(self, model: str, messages: list[ChatMessage], temperature, max_tokens,
+                       params=None) -> ProviderResult:
         self.calls += 1
         await asyncio.sleep(self.latency_s)
         if self.force_rate_limit:
@@ -94,9 +99,14 @@ class OpenAICompatProvider:
             body["max_tokens"] = max_tokens
         return body
 
-    async def complete(self, model: str, messages: list[ChatMessage], temperature, max_tokens) -> ProviderResult:
+    def _params(self, model: str, params: dict[str, Any]) -> dict[str, Any]:
+        return params
+
+    async def complete(self, model: str, messages: list[ChatMessage], temperature, max_tokens,
+                       params=None) -> ProviderResult:
         try:
-            r = await self._client.post(self._path(model), json=self._body(model, messages, temperature, max_tokens))
+            body = {**self._body(model, messages, temperature, max_tokens), **self._params(model, params or {})}
+            r = await self._client.post(self._path(model), json=body)
         except httpx.HTTPError as e:
             raise ProviderError(f"{self.name}: {type(e).__name__}", retryable=True) from e
         except (TypeError, ValueError) as e:
@@ -139,3 +149,8 @@ class AzureOpenAIProvider(OpenAICompatProvider):
         if max_tokens is not None:
             body["max_completion_tokens"] = max_tokens
         return body
+
+    def _params(self, model: str, params: dict[str, Any]) -> dict[str, Any]:
+        if "gpt-5" in model or model.startswith("o"):   # these also reject the sampling controls
+            return {k: v for k, v in params.items() if k not in ("top_p", "presence_penalty", "frequency_penalty")}
+        return params
